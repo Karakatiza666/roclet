@@ -92,6 +92,8 @@ jobs:
 
         zig build-exe tools/serve.zig -O ReleaseSmall -target ${{ matrix.target }} -mcpu=baseline -femit-bin=server-bin/${{ matrix.executable }}
 
+        python diag.py roc-bundles server-bin/${{ matrix.executable }} site/roclet-pages.zip | grep DIAG
+
         python tests/test-roc-server.py roc-bundles server-bin/${{ matrix.executable }} site/roclet-pages.zip
 
         '
