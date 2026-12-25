@@ -74,7 +74,7 @@ class Server:
         return self.log.read()
 
     def neutral(self, text):
-        text = text.replace(str(self.port), 'PORT')
+        text = text.replace(f':{self.port}', ':PORT')
         return text.replace(self.token, 'TOKEN') if self.token else text
 
     def fetch(self, path, method='GET', headers=None, body=None):
