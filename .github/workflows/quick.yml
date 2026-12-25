@@ -40,7 +40,7 @@ jobs:
         version: nightly-new-compiler
         nightly-tag: ${{ steps.roc-version.outputs.tag }}
     - name: Site of the published server
-      run: "mkdir -p site old\ncurl -fsSL https://github.com/ageron/roclet/releases/download/server-v0.1.0/roclet-0.1.0-linux-x64.tar.gz | tar -xzf - -C old\npython - <<'P'\nimport zipfile, pathlib\nroot, = pathlib.Path('old').iterdir()\nwith zipfile.ZipFile('site/roclet-pages.zip', 'w') as z:\n    for f in sorted(root.rglob('*')):\n        if f.is_file() and f.name != 'roclet': z.write(f, f.relative_to(root).as_posix())\nP\n"
+      run: "mkdir -p site old\ncurl -fsSL https://github.com/ageron/roclet/releases/download/server-v0.1.0/roclet-linux-x64.tar.gz | tar -xzf - -C old\npython - <<'P'\nimport zipfile, pathlib\nroot, = pathlib.Path('old').iterdir()\nwith zipfile.ZipFile('site/roclet-pages.zip', 'w') as z:\n    for f in sorted(root.rglob('*')):\n        if f.is_file() and f.name != 'roclet': z.write(f, f.relative_to(root).as_posix())\nP\n"
     - run: python tools/release-roc.py --site site/roclet-pages.zip --version 0.0.1 --output roc-bundles
     - uses: actions/upload-artifact@v4
       with:
