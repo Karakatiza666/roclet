@@ -26,7 +26,7 @@ COMMANDS = [
     ['serve', '--port'], ['serve', '--port', '0'], ['serve', '--port', '65536'], ['serve', '--port', 'x'],
     ['serve', '--port', '-1'], ['serve', '--port=80'], ['serve', '--unknown'], ['serve', '.', '.'],
     ['serve', '--assets'], ['serve', '--assets', 'missing'], ['serve', '--bind'], ['serve', 'missing'],
-    ['serve', 'plain.txt'], ['serve', 'missing ünïcode ✓'], ['serve', ''],
+    ['serve', 'plain.txt'], ['serve', 'missing ünïcode ✓'], ['serve', '', '--assets', 'missing'],
     ['serve', '--public-url', 'http://a.example'], ['serve', '--public-url', 'https://a.example/path'],
     ['serve', '--public-url', 'https://a.example', '--bind', '0.0.0.0'],
     ['serve', '--assets', 'SITE', '--no-browser', '--bind', 'localhost'],
