@@ -111,10 +111,13 @@ def compare_servers(first, second, paths):
         assert actual == expected, f'{path} {options}: {expected[:2]} != {actual[:2]}'
 
     requests = [(path, {}) for path in paths]
-    requests += [('/index.html', {'method': 'HEAD'}), ('/index.html', {'method': 'POST', 'body': b'x'})]
+    # No body: the server does not read it here, and Windows then resets the connection.
+    requests += [('/index.html', {'method': 'HEAD'}), ('/index.html', {'method': 'POST', 'body': b''})]
     requests += [('/web/edit.html', {'headers': {}}), ('/web/edit.html', {'headers': {'X-Roclet-Token': '0' * 64}})]
-    requests += [('/api/local/config', {}), ('/api/local/files', {'method': 'POST', 'body': b'{"action":"list"}'})]
-    requests += [('/api/local/files', {'method': 'POST', 'body': b'{"action":"read","path":"note.roc"}'})]
+    requests += [('/api/local/config', {}), ('/api/local/files', {'method': 'POST', 'body': b''})]
+    if first.token:
+        requests += [('/api/local/files', {'method': 'POST', 'body': b'{"action":"list"}'})]
+        requests += [('/api/local/files', {'method': 'POST', 'body': b'{"action":"read","path":"note.roc"}'})]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(check, requests))
     assert first.neutral(first.output().decode()) == second.neutral(second.output().decode())
