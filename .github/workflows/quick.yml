@@ -1,0 +1,97 @@
+name: Quick Roc check
+'on':
+  push:
+    branches:
+    - ci-check
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - &id001
+      uses: actions/checkout@v4
+    - &id002
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+    - &id003
+      name: Read pinned Zig version
+      id: zig-version
+      run: echo "version=$(python -c 'import json; print(json.load(open("compiler.lock.json"))["zigVersion"])')" >> "$GITHUB_OUTPUT"
+    - &id004
+      uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+      with:
+        version: ${{ steps.zig-version.outputs.version }}
+    - &id005
+      name: Read pinned Roc version
+      id: roc-version
+      shell: bash
+      run: 'echo "tag=$(sed -n ''s/.*roc: "\(.*\)".*/\1/p'' server/main.roc)" >> "$GITHUB_OUTPUT"
+
+        '
+    - &id006
+      uses: roc-lang/setup-roc@f5a74bf90aa694b43ab4a7cbfdb19273bc6aa697
+      with:
+        version: nightly-new-compiler
+        nightly-tag: ${{ steps.roc-version.outputs.tag }}
+    - name: Site of the published server
+      run: "mkdir -p site old\ncurl -fsSL https://github.com/ageron/roclet/releases/download/server-v0.1.0/roclet-0.1.0-linux-x64.tar.gz | tar -xzf - -C old\npython - <<'P'\nimport zipfile, pathlib\nroot, = pathlib.Path('old').iterdir()\nwith zipfile.ZipFile('site/roclet-pages.zip', 'w') as z:\n    for f in sorted(root.rglob('*')):\n        if f.is_file() and f.name != 'roclet': z.write(f, f.relative_to(root).as_posix())\nP\n"
+    - run: python tools/release-roc.py --site site/roclet-pages.zip --version 0.0.1 --output roc-bundles
+    - uses: actions/upload-artifact@v4
+      with:
+        name: quick
+        path: 'site/*
+
+          roc-bundles/*.zst
+
+          '
+  roc-server:
+    name: Roc build of the server (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - runner: ubuntu-24.04
+          target: x86_64-linux-musl
+          executable: roclet
+        - runner: ubuntu-24.04-arm
+          target: aarch64-linux-musl
+          executable: roclet
+        - runner: macos-15-intel
+          target: x86_64-macos
+          executable: roclet
+        - runner: macos-15
+          target: aarch64-macos
+          executable: roclet
+        - runner: windows-2025
+          target: x86_64-windows
+          executable: roclet.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - *id004
+    - *id005
+    - *id006
+    - uses: actions/download-artifact@v4
+      with:
+        name: quick
+    - name: Compare with the plain executable, built as in a release
+      run: 'mkdir -p server-bin
+
+        zig build-exe tools/serve.zig -O ReleaseSmall -target ${{ matrix.target }} -mcpu=baseline -femit-bin=server-bin/${{ matrix.executable }}
+
+        python tests/test-roc-server.py roc-bundles server-bin/${{ matrix.executable }} site/roclet-pages.zip
+
+        '
+    needs: bundle
